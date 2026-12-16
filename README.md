@@ -149,6 +149,3 @@ The generated demonstration image is a 1800x1800 PNG with approximately 300 DPI 
 
 Possible extensions include larger maps, automated boundary and obstacle tests, path-search algorithms, generated terrain, animated trajectories, and clearer execution summaries. Any such extension should preserve the distinction between a synthetic educational simulation and physical validation.
 
-## AI Assistance Disclosure
-
-This project was developed through a mentored learning workflow. The learner wrote and iterated on the Python exercises. An AI coding assistant supported environment setup, repeated execution checks, image and repository verification, preparation of the publication files, and Git installation. The learner should review this README and confirm that all descriptions and disclosures match their own record of the work before publishing.
