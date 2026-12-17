@@ -1,51 +1,53 @@
-# MoonLab P0: Lunar Rover 101
+# MoonLab P0 — Lunar Rover 101
 
-## Project Overview
+*Robotics Programming · Grid-Based Simulation · Motion Control*
 
-MoonLab P0 is a beginner robotics learning project that introduces Python through a small 2D rover simulation. The rover moves on a hand-authored 5x5 grid, stops before entering obstacles or leaving the map, records the positions it reaches, and visualizes the route with Matplotlib.
+![Python 3.13.17](https://img.shields.io/badge/Python-3.13.17-3776AB?logo=python&logoColor=white)
+![Matplotlib 3.11.2](https://img.shields.io/badge/Matplotlib-3.11.2-11557C?logo=matplotlib&logoColor=white)
+![2D Grid Simulation](https://img.shields.io/badge/2D_Grid-Simulation-4C6B8A)
 
-This repository documents a sequence of incremental exercises rather than a complete autonomous navigation system. It is intended to demonstrate foundational programming, testing, and reproducibility habits for a future robotics portfolio.
+[Overview](#overview) · [Highlights](#project-highlights) · [Motion Model](#grid-map-and-motion-model) · [Workflow](#motion-validation-workflow) · [Roadmap](#implementation-roadmap) · [Results](#demonstration-results) · [Reproduction](#installation-and-reproduction) · [Project Progression](#project-progression)
 
-![MoonLab rover path](results/rover_path.png)
+## Overview
 
-## Learning Objectives
+MoonLab P0 — Lunar Rover 101 is a foundational robotics programming project focused on grid-based rover simulation, motion control, movement validation, and trajectory visualization. A rover moves on a hand-authored 5×5 grid under a preset direction sequence, rejects movement outside the grid or into obstacles, records the positions it reaches, and renders the route with Matplotlib.
 
-The project progressively introduces:
+The project is a deterministic programming simulation rather than an autonomous navigation system, an original path-planning algorithm, or a formal research benchmark.
 
-- variables, coordinates, printing, and tuple unpacking;
-- 2D Python lists and row-column indexing;
-- conditional logic for boundary and obstacle checks;
-- reusable functions with multiple parameters and return values;
-- `for` loops, direction tuples, state updates, and trajectory recording;
-- basic movement statistics;
-- 2D visualization with Matplotlib;
-- non-interactive testing and reproducible project setup.
+![Deterministic five-by-five rover simulation showing obstacles, recorded path, start, and end positions](results/rover_path.png)
 
-The numbered scripts show the learning sequence:
+*Figure 1. Deterministic movement demonstration on the archived 5×5 synthetic grid. The rover starts at `(0, 0)`, executes a fixed command sequence, and ends at `(4, 4)`. This is a scripted functional result, not an automatic path search or a real lunar navigation experiment.*
 
-| File | Focus |
-|---|---|
-| `rover_01.py` | Coordinate variables and basic movement |
-| `rover_02.py` | A 5x5 grid and neighboring-cell checks |
-| `rover_03.py` | Boundary and obstacle handling |
-| `rover_04.py` | A reusable `move()` function |
-| `rover_05.py` | Looped commands, trajectory recording, and statistics |
-| `rover_06.py` | Final script with map and path visualization |
+## Project Highlights
 
-## Features
+| Demonstration metric | Verified value |
+|---|---:|
+| Grid size | **5 × 5** |
+| Movement attempts | **10** |
+| Successful moves | **8** |
+| Obstacle rejections | **1** |
+| Boundary rejections | **1** |
+| Recorded trajectory positions | **9** |
+| Path length | **8 grid steps** |
+| Incremental Python scripts | **6** |
 
-- A deterministic 5x5 synthetic map encoded as a 2D list.
+These values describe one deterministic, hand-scripted demonstration. They are not planner success rates, obstacle-reliability estimates, or real navigation performance measurements.
+
+## Core Capabilities
+
+- Two-dimensional grid representation with nested Python lists.
 - Four-direction movement using `(dr, dc)` increments.
-- Boundary checks before reading a target cell.
-- Obstacle detection before updating the rover position.
-- A reusable movement function with a consistent three-value result.
-- A recorded path containing the start position and successful moves only.
-- Attempt, success, and failure counts printed to the terminal.
-- A 300 DPI PNG showing the terrain, rover path, start point, and end point.
+- Coordinate-based state updates in `(row, col)` form.
+- Boundary validation before reading a target cell.
+- Obstacle detection using binary cell values.
+- A reusable `move()` function that returns the resulting position and status.
+- Trajectory recording for successful moves only.
+- Basic statistics for attempts, successful moves, and failed moves.
+- Matplotlib visualization of terrain, path, start, and end positions.
 
 ## Grid Map and Motion Model
 
-The map uses `0` for traversable cells and `1` for obstacles:
+The grid is a static 5×5 synthetic map. `0` marks a traversable cell and `1` marks an obstacle:
 
 ```text
 0 0 0 1 0
@@ -55,7 +57,7 @@ The map uses `0` for traversable cells and `1` for obstacles:
 0 0 0 0 0
 ```
 
-Coordinates are written as `(row, col)`. The direction tuples are:
+Coordinates use `(row, col)`, with row increasing downward and column increasing to the right. The four cardinal direction vectors are:
 
 ```python
 right = (0, 1)
@@ -64,36 +66,108 @@ left = (0, -1)
 up = (-1, 0)
 ```
 
-For each command, `move(grid, row, col, dr, dc)` calculates a candidate position and returns:
+For each command, `move(grid, row, col, dr, dc)` computes the candidate state:
 
-1. the final row;
-2. the final column;
-3. a status string.
+$$
+\text{next\_row} = \text{row} + dr, \qquad
+\text{next\_col} = \text{col} + dc
+$$
 
-The candidate position must satisfy `0 <= row < rows` and `0 <= col < cols`. If it is outside the map, the rover keeps its current position. If the target cell is an obstacle, the rover also keeps its current position. Only a valid traversal updates the position.
+A move is accepted only when `0 <= next_row < rows`, `0 <= next_col < cols`, and `grid[next_row][next_col] != 1`. The function returns a three-value tuple:
+
+| Outcome | Return value |
+|---|---|
+| Candidate outside the grid | `(row, col, "Out of boundary")` |
+| Target cell is an obstacle | `(row, col, "Obstacle detected")` |
+| Target cell is traversable | `(next_row, next_col, "Move successfully")` |
+
+This is a discrete state-transition model for grid motion. It does not represent vehicle dynamics, sensing, localization, or continuous-time control.
+
+## Motion Validation Workflow
+
+The final script separates movement validation inside `move()` from state unpacking and trajectory recording in the main loop:
+
+```mermaid
+flowchart TD
+    S["Main loop: initialize row=0, col=0, path=[(row, col)]"] --> A["Main loop: read next direction (dr, dc)"]
+    A --> B["Main loop: save old_position = (row, col)"]
+    B --> C["Call move(grid, row, col, dr, dc)"]
+    C --> D["move(): compute candidate position"]
+    D --> E{"move(): candidate inside grid bounds?"}
+    E -- "No" --> F["move(): return old position and Out of boundary"]
+    E -- "Yes" --> G{"move(): target cell contains an obstacle (1)?"}
+    G -- "Yes" --> H["move(): return old position and Obstacle detected"]
+    G -- "No" --> P["move(): return candidate position and Move successfully"]
+    F --> I["Main loop: unpack returned row, col, status"]
+    H --> I
+    P --> I
+    I --> J{"Main loop: position differs from old_position?"}
+    J -- "Yes" --> K["Main loop: append new position to path"]
+    J -- "No" --> L["Main loop: keep trajectory unchanged"]
+    K --> N{"More commands?"}
+    L --> N
+    N -- "Yes" --> A
+    N -- "No" --> O["Compute statistics and visualize path"]
+```
+
+A rejected move returns the unchanged coordinates, so the main loop does not append a new position to the trajectory. The loop still counts the command as an attempt and prints the returned status.
+
+## Implementation Roadmap
+
+The repository preserves the original incremental scripts. Each file represents a distinct stage of the implementation, while `rover_06.py` is the final runnable entry point.
+
+| Development stage | File | Implemented capability |
+|---|---|---|
+| 1 | `rover_01.py` | Coordinate variables, arithmetic movement, and printed position updates |
+| 2 | `rover_02.py` | 5×5 `grid` construction, row-column indexing, neighbor inspection, and cell assignment |
+| 3 | `rover_03.py` | Candidate-position calculation, ordered boundary and obstacle checks, and state preservation on rejection |
+| 4 | `rover_04.py` | Reusable `move()` function with five parameters and a three-value return tuple |
+| 5 | `rover_05.py` | Direction tuples, command list, `for`-loop execution, `path.append()`, and movement statistics |
+| 6 | `rover_06.py` | Final entry point integrating movement execution, statistics, and Matplotlib visualization |
+
+## Demonstration Results
+
+The archived scenario starts at `(0, 0)` and executes the following fixed command sequence:
+
+```text
+up, down, down, down, right, right, right, right, down, right
+```
+
+The final position is `(4, 4)`. The scenario records 10 movement attempts, 8 successful moves, one obstacle rejection, one boundary rejection, a path length of 8 grid steps, and 9 recorded trajectory positions including the start:
+
+```text
+[(0, 0), (1, 0), (2, 0), (3, 0), (3, 1),
+ (3, 2), (3, 3), (4, 3), (4, 4)]
+```
+
+The archived figure is a 1800×1800 PNG with approximately 300 DPI metadata. It is a deterministic result for this example, not a benchmark of planning performance.
 
 ## Repository Structure
 
 ```text
 P0_moon_rover_101/
-|-- README.md
-|-- requirements.txt
-|-- .gitignore
-|-- rover_01.py
-|-- rover_02.py
-|-- rover_03.py
-|-- rover_04.py
-|-- rover_05.py
-|-- rover_06.py
-`-- results/
-    `-- rover_path.png
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── rover_01.py
+├── rover_02.py
+├── rover_03.py
+├── rover_04.py
+├── rover_05.py
+├── rover_06.py
+└── results/
+    └── rover_path.png
 ```
 
-`rover_06.py` is the entry point for the completed learning example. Earlier scripts remain in the repository as the learning history.
+`rover_06.py` is the final runnable entry point. `rover_01.py` through `rover_05.py` are retained as the historical progression of the implementation. `requirements.txt` pins the only direct third-party dependency, Matplotlib 3.11.2.
 
-## Installation and Usage
+## Installation and Reproduction
 
-The verified development environment uses Python 3.13 and Matplotlib 3.11.2. From PowerShell in this directory:
+Validated environment: Python 3.13.17 with Matplotlib 3.11.2 on Windows.
+
+> **Preserve the archived result.** `rover_06.py` writes to `results/rover_path.png` relative to the script and overwrites an existing file at that path. To keep the archived figure unchanged, copy the project to a separate working directory before running the script.
+
+### Windows PowerShell
 
 ```powershell
 python -m venv .venv
@@ -101,9 +175,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe rover_06.py
 ```
 
-The script prints the movement sequence and final statistics, saves the figure to `results/rover_path.png`, and then opens a Matplotlib window.
-
-For a non-interactive test on a machine without a display, set the Agg backend before running:
+### Non-interactive run with Agg
 
 ```powershell
 $env:MPLBACKEND = "Agg"
@@ -111,41 +183,38 @@ $env:MPLBACKEND = "Agg"
 Remove-Item Env:MPLBACKEND
 ```
 
-The current Matplotlib version emits a warning when `plt.show()` is called with the Agg backend. The PNG is still saved before `plt.show()`.
+Matplotlib 3.11.2 emits a non-interactive warning when `plt.show()` is called with the Agg backend. The figure is saved before `plt.show()`. In an isolated copy, this run reproduced the archived PNG pixel-for-pixel.
 
-## Demonstration Results
+### macOS and Linux
 
-The current deterministic command sequence produces:
-
-- **Map:** 5x5 synthetic grid;
-- **Start:** `(0, 0)`;
-- **End:** `(4, 4)`;
-- **Movement attempts:** 10;
-- **Successful moves:** 8;
-- **Obstacle intercepts:** 1;
-- **Boundary intercepts:** 1;
-- **Path length:** 8 grid steps.
-- **Recorded trajectory:** 9 positions, including the start.
-
-Recorded path:
-
-```text
-[(0, 0), (1, 0), (2, 0), (3, 0), (3, 1),
- (3, 2), (3, 3), (4, 3), (4, 4)]
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python rover_06.py
 ```
 
-The generated demonstration image is a 1800x1800 PNG with approximately 300 DPI metadata. These values describe one scripted example, not a benchmark or a scientific navigation experiment.
+The macOS/Linux commands use the same relative paths and pinned dependency, but they were not executed on macOS or Linux during this project's Windows-based validation.
 
 ## Limitations
 
-- The terrain is a small, hand-authored synthetic map.
-- Movement commands are designed manually; there is no automatic path planning or route search.
-- The rover has no sensors, uncertainty model, localization, dynamics, energy model, or time simulation.
-- The map is static, and only one rover is represented.
-- The project does not model lunar terrain, wheel-soil interaction, or real rover hardware.
-- A successful path in this simulation is not evidence of safe or autonomous operation in a real environment.
+- The terrain is a small, hand-authored 5×5 synthetic map.
+- Movement commands are manually defined; the project has no automatic path search or planning capability.
+- The model has no sensor, localization, uncertainty, dynamics, energy, or time model.
+- The map is static and contains one rover.
+- The project does not validate real lunar terrain, wheel-soil interaction, or rover hardware.
+- The results are a deterministic functional demonstration, not a navigation benchmark or statistical performance study.
 
-## Future Work
+## Project Progression
 
-Possible extensions include larger maps, automated boundary and obstacle tests, path-search algorithms, generated terrain, animated trajectories, and clearer execution summaries. Any such extension should preserve the distinction between a synthetic educational simulation and physical validation.
+MoonLab P0 establishes the foundations used across the later MoonLab projects: grid modeling, coordinate-based state updates, boundary and obstacle validation, trajectory recording, and basic visualization. [MoonLab P1 — Lunar Rover SafeRoute](https://github.com/zhenzhanghe/moonlab-rover-saferoute) develops these ideas in a separate research project focused on automatic path search, risk-weighted cost, multi-map experiments, and statistical analysis.
 
+| Aspect | MoonLab P0 — Lunar Rover 101 | MoonLab P1 — Lunar Rover SafeRoute |
+|---|---|---|
+| Project scope | Foundational grid simulation and motion validation | Risk-aware path-planning research project |
+| Movement | Preset direction sequence with `move()` validation | BFS, Dijkstra, and A* path search |
+| Risk model | Binary traversable and obstacle cells | Synthetic risk-weighted movement cost |
+| Evaluation | One deterministic scripted demonstration | Multi-map benchmarking, sensitivity analysis, and statistical comparisons |
+| Published outputs | Terminal statistics and one path figure | CSV data, research figures, and an English scientific report |
+
+P0's results and limitations apply only to the 5×5 scripted demonstration above. P1 maintains its own algorithms, experiments, data, and conclusions.
