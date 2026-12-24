@@ -69,8 +69,8 @@ up = (-1, 0)
 For each command, `move(grid, row, col, dr, dc)` computes the candidate state:
 
 $$
-\text{next\_row} = \text{row} + dr, \qquad
-\text{next\_col} = \text{col} + dc
+\text{next\\\_row} = \text{row} + dr, \qquad
+\text{next\\\_col} = \text{col} + dc
 $$
 
 A move is accepted only when `0 <= next_row < rows`, `0 <= next_col < cols`, and `grid[next_row][next_col] != 1`. The function returns a three-value tuple:
